@@ -39,19 +39,19 @@
                 <h3>NH-53 CORRIDOR STATUS</h3>
                 <div class="status-indicator warning">
                     <span class="pulse-dot"></span>
-                    <span>HIGH RISK (PM10: 274 µg/m³)</span>
+                    <span id="sidebar-status-tag">HIGH RISK (PM10: 274 µg/m³)</span>
                 </div>
                 <div class="metric-row">
                     <span>Heavy Trucks / Day</span>
-                    <strong>18,500+</strong>
+                    <strong id="sidebar-total-trucks">18,500+</strong>
                 </div>
                 <div class="metric-row">
                     <span>Avg Transit Loss</span>
-                    <strong>195 kg / Truck</strong>
+                    <strong id="sidebar-avg-loss">195 kg / Truck</strong>
                 </div>
             </div>
             <div class="sidebar-footer">
-                <span>v1.2.0 (Raipur-Bhilai Hub)</span>
+                <span>v1.3.0 (Raipur-Bhilai Hub)</span>
             </div>
         </aside>
 
@@ -93,41 +93,8 @@
                                 <!-- Core Mining / Transport Route Connection Paths (Bhilai - Kumhari - Raipur - Siltara) -->
                                 <path class="industrial-corridor-line" d="M 200 240 L 230 250 L 270 245 L 290 220" />
                                 
-                                <!-- Hotspot Circles -->
-                                <!-- Siltara (Huge Industrial/Fly Ash Hub) -->
-                                <g class="map-hotspot" onclick="selectHotspot('siltara')" data-id="siltara">
-                                    <circle cx="290" cy="220" r="18" class="hotspot-pulse active-pulse" />
-                                    <circle cx="290" cy="220" r="8" class="hotspot-core" />
-                                    <text x="312" y="224" class="map-label font-bold">SILTARA</text>
-                                </g>
-
-                                <!-- Raipur Industrial (Urla/Bhanpuri) -->
-                                <g class="map-hotspot" onclick="selectHotspot('urla')" data-id="urla">
-                                    <circle cx="270" cy="245" r="15" class="hotspot-pulse warning-pulse" />
-                                    <circle cx="270" cy="245" r="7" class="hotspot-core" />
-                                    <text x="285" y="260" class="map-label">Urla</text>
-                                </g>
-
-                                <!-- Raipur City (Tatibandh Bypass) -->
-                                <g class="map-hotspot" onclick="selectHotspot('tatibandh')" data-id="tatibandh">
-                                    <circle cx="250" cy="255" r="14" class="hotspot-pulse warning-pulse" />
-                                    <circle cx="250" cy="255" r="6" class="hotspot-core" />
-                                    <text x="210" y="275" class="map-label">Tatibandh</text>
-                                </g>
-
-                                <!-- Kumhari (Toll / Brick kiln transit) -->
-                                <g class="map-hotspot" onclick="selectHotspot('kumhari')" data-id="kumhari">
-                                    <circle cx="230" cy="250" r="12" class="hotspot-pulse medium-pulse" />
-                                    <circle cx="230" cy="250" r="5" class="hotspot-core" />
-                                    <text x="220" y="235" class="map-label">Kumhari</text>
-                                </g>
-
-                                <!-- Bhilai Steel Plant Area -->
-                                <g class="map-hotspot" onclick="selectHotspot('bhilai')" data-id="bhilai">
-                                    <circle cx="200" cy="240" r="20" class="hotspot-pulse active-pulse" />
-                                    <circle cx="200" cy="240" r="9" class="hotspot-core" />
-                                    <text x="145" y="244" class="map-label font-bold">BHILAI (BSP)</text>
-                                </g>
+                                <!-- Container for dynamically generated hotspots -->
+                                <g id="dynamic-hotspots-container"></g>
                                 
                                 <!-- Regional Context Labels -->
                                 <text x="320" y="140" class="region-context-label">Bilaspur</text>
@@ -154,6 +121,51 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        <!-- NEW: Register Custom Corridor Node Form -->
+                        <div class="node-registration-section">
+                            <h4 class="section-title"><i class="fa-solid fa-circle-plus text-cyan"></i> Register Custom Corridor Node</h4>
+                            <form id="node-form" onsubmit="registerCustomNode(event)">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="node-name">Place Name</label>
+                                        <input type="text" id="node-name" placeholder="e.g., Mandhar Cement, Bhanpuri" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="node-type">Logistics Type</label>
+                                        <select id="node-type">
+                                            <option value="Cement Hub">Cement & Clinker Hub</option>
+                                            <option value="Mining Hub">Mineral Mining Hub</option>
+                                            <option value="Highway Bypass">Highway Bypass</option>
+                                            <option value="Industrial Estate">Heavy Industrial Cluster</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-grid mt-2">
+                                    <div class="form-group">
+                                        <label for="node-aqi">AQI Level: <span id="node-aqi-val">220</span></label>
+                                        <input type="range" id="node-aqi" min="50" max="500" value="220" oninput="document.getElementById('node-aqi-val').innerText = this.value">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="node-trucks">Daily Trucks</label>
+                                        <input type="number" id="node-trucks" min="50" max="40000" value="4500" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid mt-2">
+                                    <div class="form-group">
+                                        <label for="node-resp">Respiratory Cases/Yr</label>
+                                        <input type="number" id="node-resp" min="0" max="50000" value="3800" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="node-spill">Daily Spillage (Tonnes)</label>
+                                        <input type="number" id="node-spill" min="0.1" max="100" step="0.1" value="5.8" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-submit-node">
+                                    <i class="fa-solid fa-map-pin"></i> Register & Place on Map
+                                </button>
+                            </form>
                         </div>
                     </div>
 

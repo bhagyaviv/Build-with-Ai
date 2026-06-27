@@ -19,79 +19,231 @@ function switchPage(pageNumber) {
     }
 }
 
-// --- Demographic Corridor Map Interactions ---
+// --- Dynamic Hotspot Database ---
 const hotspotData = {
     siltara: {
         title: "Siltara Industrial Zone (Phase I & II)",
         aqi: 320,
-        aqiClass: "danger",
         type: "Fly Ash & Steel Clinker Hub",
         desc: "Raipur's largest industrial estate housing sponge iron plants, rolling mills, and ferro-alloy units. Over 12,000 heavy commercial trucks transit daily. Loose bulk carriage of coal and dry ash creates extreme PM10 dust corridors affecting 45,000+ residents.",
-        respCases: "14,200/yr",
-        spillage: "22.4 Tonnes/day"
+        respCases: 14200,
+        spillage: 22.4,
+        trucks: 12000,
+        cx: 290,
+        cy: 220,
+        pulseClass: "active-pulse"
     },
     urla: {
         title: "Urla Industrial Area",
         aqi: 290,
-        aqiClass: "danger",
         type: "Iron Ore & Silica Handling Hub",
         desc: "A highly congested industrial cluster near Raipur. Heavy tippers carrying iron ore fines from mines dump dry particulate matter directly onto connecting roads, causing constant dust resuspension by local traffic.",
-        respCases: "11,800/yr",
-        spillage: "16.8 Tonnes/day"
+        respCases: 11800,
+        spillage: 16.8,
+        trucks: 9500,
+        cx: 270,
+        cy: 245,
+        pulseClass: "warning-pulse"
     },
     tatibandh: {
         title: "Tatibandh Bypass Corridor (NH-53)",
         aqi: 260,
-        aqiClass: "warning",
-        type: "National Highway Transit bottleneck",
+        type: "National Highway Transit Bottleneck",
         desc: "A critical transportation junction for inter-state mining vehicles. Congestion and vehicle acceleration profiles exacerbate rear-gate spillage of coal slag and mineral slurry onto road lanes.",
-        respCases: "9,400/yr",
-        spillage: "12.1 Tonnes/day"
+        respCases: 9400,
+        spillage: 12.1,
+        trucks: 15500,
+        cx: 250,
+        cy: 255,
+        pulseClass: "warning-pulse"
     },
     kumhari: {
         title: "Kumhari Transit Belt",
         aqi: 190,
-        aqiClass: "medium",
         type: "Clay & Refractory Transit Corridor",
         desc: "A bridge zone between Raipur and Durg-Bhilai. Sand, brick materials, and clay transport without covers often leads to steady particulate drift into local agricultural lands.",
-        respCases: "4,600/yr",
-        spillage: "6.3 Tonnes/day"
+        respCases: 4600,
+        spillage: 6.3,
+        trucks: 5500,
+        cx: 230,
+        cy: 250,
+        pulseClass: "medium-pulse"
     },
     bhilai: {
         title: "Bhilai Steel Plant Corridor",
         aqi: 210,
-        aqiClass: "warning",
         type: "BSP Raw Material Intake Route",
         desc: "Dedicated logistics path for iron ore, coke, and limestone feedstocks. Unsealed rear tailgates on dumper trucks allow fine ore dust to sieve onto municipal avenues, leading to dense dark-dust layering.",
-        respCases: "8,900/yr",
-        spillage: "14.5 Tonnes/day"
+        respCases: 8900,
+        spillage: 14.5,
+        trucks: 11000,
+        cx: 200,
+        cy: 240,
+        pulseClass: "active-pulse"
     }
 };
 
+// --- Render SVG Map Hotspots ---
+function renderHotspots() {
+    const container = document.getElementById('dynamic-hotspots-container');
+    if (!container) return;
+
+    container.innerHTML = '';
+    
+    Object.keys(hotspotData).forEach(key => {
+        const node = hotspotData[key];
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'map-hotspot');
+        g.setAttribute('data-id', key);
+        g.addEventListener('click', () => selectHotspot(key));
+
+        // Pulsing Circle
+        const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        pulse.setAttribute('cx', node.cx);
+        pulse.setAttribute('cy', node.cy);
+        pulse.setAttribute('r', node.aqi > 250 ? 18 : node.aqi > 180 ? 14 : 10);
+        pulse.setAttribute('class', `hotspot-pulse ${node.pulseClass}`);
+        g.appendChild(pulse);
+
+        // Core Solid Circle
+        const core = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        core.setAttribute('cx', node.cx);
+        core.setAttribute('cy', node.cy);
+        core.setAttribute('r', node.aqi > 250 ? 8 : node.aqi > 180 ? 6 : 4);
+        core.setAttribute('class', 'hotspot-core');
+        g.appendChild(core);
+
+        // Text Label
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', node.cx + 15);
+        text.setAttribute('y', node.cy + 4);
+        text.setAttribute('class', `map-label ${node.aqi > 250 ? 'font-bold' : ''}`);
+        text.textContent = key.toUpperCase();
+        g.appendChild(text);
+
+        container.appendChild(g);
+    });
+}
+
+// --- Select Corridor Node ---
 function selectHotspot(id) {
     const data = hotspotData[id];
     if (!data) return;
 
-    // Update map active states
-    document.querySelectorAll('.map-hotspot').forEach(hotspot => {
-        hotspot.classList.remove('selected');
+    // Remove active styles from other elements
+    document.querySelectorAll('.map-hotspot').forEach(el => {
+        el.classList.remove('selected');
     });
-    const clickedHotspot = document.querySelector(`.map-hotspot[data-id="${id}"]`);
-    if (clickedHotspot) clickedHotspot.classList.add('selected');
 
-    // Update Info Box details
+    // Add active style to selected SVG group
+    const targetSvgGroup = document.querySelector(`.map-hotspot[data-id="${id}"]`);
+    if (targetSvgGroup) targetSvgGroup.classList.add('selected');
+
+    // Update Drawer UI content
     document.getElementById('hotspot-title').innerText = data.title;
     document.getElementById('hotspot-desc').innerText = data.desc;
-    document.getElementById('hotspot-resp').innerText = data.respCases;
-    document.getElementById('hotspot-spill').innerText = data.spillage;
+    document.getElementById('hotspot-resp').innerText = data.respCases.toLocaleString() + ' cases';
+    document.getElementById('hotspot-spill').innerText = data.spillage.toFixed(1) + ' Tonnes';
 
     // Set AQI badge class
     const aqiBadge = document.getElementById('hotspot-aqi-badge');
     aqiBadge.innerText = `AQI ${data.aqi}`;
-    aqiBadge.className = `badge ${data.aqiClass === 'danger' ? 'danger' : data.aqiClass === 'warning' ? 'warning' : 'info'}`;
-
-    // Set Type badge
+    let badgeClass = 'info';
+    if (data.aqi > 300) badgeClass = 'danger';
+    else if (data.aqi > 200) badgeClass = 'warning';
+    
+    aqiBadge.className = `badge ${badgeClass}`;
     document.getElementById('hotspot-type-badge').innerText = data.type;
+}
+
+// --- Register Custom Logistics Node ---
+function registerCustomNode(event) {
+    event.preventDefault();
+
+    const name = document.getElementById('node-name').value;
+    const type = document.getElementById('node-type').value;
+    const aqi = parseInt(document.getElementById('node-aqi').value);
+    const trucks = parseInt(document.getElementById('node-trucks').value);
+    const respCases = parseInt(document.getElementById('node-resp').value);
+    const spillage = parseFloat(document.getElementById('node-spill').value);
+
+    // Create a unique id
+    const key = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    
+    // Choose coordinate along the corridor line (Raipur-Bhilai stretch)
+    // Centralized coordinates around Bhilai (200, 240) to Siltara (290, 220)
+    const factor = Math.random();
+    const cx = Math.floor(200 + factor * 90);
+    const cy = Math.floor(240 - factor * 20 + (Math.random() * 16 - 8)); // minor noise
+
+    // Assign appropriate warning colors based on AQI
+    let pulseClass = "medium-pulse";
+    if (aqi > 300) pulseClass = "active-pulse";
+    else if (aqi > 200) pulseClass = "warning-pulse";
+
+    // Store in our local DB
+    hotspotData[key] = {
+        title: `${name} Logistics Node`,
+        aqi: aqi,
+        type: type,
+        desc: `A newly registered monitoring node in the Raipur-Durg airshed. Visualized daily traffic includes ${trucks.toLocaleString()} mineral and raw material cargo trucks. fugitive spillage causes localized dust concentrations.`,
+        respCases: respCases,
+        spillage: spillage,
+        trucks: trucks,
+        cx: cx,
+        cy: cy,
+        pulseClass: pulseClass
+    };
+
+    // Re-render
+    renderHotspots();
+    
+    // Trigger focus selection
+    selectHotspot(key);
+    
+    // Recalculate sidebar summary
+    updateSidebarMetrics();
+
+    // Reset Form
+    document.getElementById('node-form').reset();
+    document.getElementById('node-aqi-val').innerText = "220";
+}
+
+// --- Recalculate Sidebar Stats ---
+function updateSidebarMetrics() {
+    let totalTrucks = 0;
+    let totalSpillage = 0;
+    let sumAqi = 0;
+    let count = 0;
+
+    Object.keys(hotspotData).forEach(key => {
+        const node = hotspotData[key];
+        totalTrucks += node.trucks;
+        totalSpillage += node.spillage;
+        sumAqi += node.aqi;
+        count++;
+    });
+
+    const avgAqi = Math.round(sumAqi / count);
+    const avgTransitLoss = Math.round((totalSpillage * 1000) / (totalTrucks / count)); // kg lost per average truck route
+
+    // Update UI elements
+    document.getElementById('sidebar-total-trucks').innerText = totalTrucks.toLocaleString() + '+';
+    document.getElementById('sidebar-avg-loss').innerText = avgTransitLoss + ' kg / Truck';
+    
+    const statusTag = document.getElementById('sidebar-status-tag');
+    let riskLevel = "MODERATE";
+    let riskClass = "medium";
+    if (avgAqi > 280) {
+        riskLevel = "CRITICAL RISK";
+        riskClass = "danger";
+    } else if (avgAqi > 200) {
+        riskLevel = "HIGH RISK";
+        riskClass = "warning";
+    }
+    
+    statusTag.innerText = `${riskLevel} (AQI: ${avgAqi})`;
+    statusTag.parentNode.className = `status-indicator ${riskClass}`;
 }
 
 // --- Vehicle Emission Simulator Logic ---
@@ -299,8 +451,14 @@ function updateFleetList() {
 
 // --- Initialize Dashboard ---
 window.onload = function() {
+    // Dynamic Render Map Elements
+    renderHotspots();
+
     // Select Siltara hotspot as default
     selectHotspot('siltara');
+
+    // Calculate sidebar stats
+    updateSidebarMetrics();
 
     // Run first emission calculation
     calculateEmissions();
